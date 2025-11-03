@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SmartScreen Quote</title>
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- expr-eval for safe formula evaluation -->
+  <script src="https://cdn.jsdelivr.net/npm/expr-eval@2.0.2/dist/bundle.min.js"></script>
+  <!-- jsPDF + autotable for PDF export -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <link rel="stylesheet" href="./assets/styles.css"/>
+</head>
+<body class="bg-gray-50 text-gray-800" style="font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, 'Apple Color Emoji','Segoe UI Emoji';">
+  <header class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
+    <div class="max-w-6xl mx-auto px-4 py-6 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-semibold">SmartScreen Quote</h1>
+        <p class="text-sm opacity-80">纱门纱窗智能报价系统 · 快速准确的定制化报价工具</p>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button id="navQuote" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20">报价</button>
+        <button id="navAdmin" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20">配置中心</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <!-- Quote View -->
+    <section id="view-quote" class="space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Form -->
+        <div class="bg-white rounded-2xl shadow p-5">
+          <h2 class="text-lg font-semibold mb-4">产品配置</h2>
+          <div id="formRoot" class="space-y-4"></div>
+          <div class="pt-4 flex items-center space-x-3">
+            <button id="btnCalc" class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700">生成报价</button>
+            <button id="btnReset" class="px-4 py-2 rounded-lg bg-gray-200 hover:bg-gray-300">重置</button>
+            <button id="btnExport" class="px-4 py-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700" disabled>导出PDF</button>
+            <button id="btnDemo" class="px-3 py-2 rounded-lg bg-purple-600 text-white hover:bg-purple-700">演示模式</button>
+          </div>
+          <p class="text-xs text-gray-500 mt-2">版本：<span id="versionSpan"></span> · 更新时间：<span id="updatedAtSpan"></span></p>
+        </div>
+
+        <!-- Result -->
+        <div class="bg-white rounded-2xl shadow p-5">
+          <h2 class="text-lg font-semibold mb-4">报价明细</h2>
+          <div id="resultHeader" class="text-sm text-gray-600 mb-3"></div>
+          <div id="warningBox" class="hidden mb-3 p-3 rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm"></div>
+          <div id="derivedBox" class="mb-3"></div>
+          <div id="resultTable"></div>
+          <div id="resultSummary" class="mt-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admin View -->
+    <section id="view-admin" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow p-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold">配置中心（Admin）</h2>
+          <div class="space-x-2">
+            <input id="importFile" type="file" accept=".json" class="hidden"/>
+            <button id="btnImport" class="px-3 py-2 rounded-lg bg-gray-200 hover:bg-gray-300">导入配置</button>
+            <button id="btnExportConfig" class="px-3 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700">导出配置</button>
+            <button id="btnSaveConfig" class="px-3 py-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">保存（本地）</button>
+            <button id="btnResetDefault" class="px-3 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700">重置为默认</button>
+          </div>
+        </div>
+
+        <p class="text-sm text-gray-500 mt-2">提示：此版本提供<strong>JSON 配置编辑器</strong>与<strong>计算测试器</strong>。业务可直接修改下方 JSON 后点击“验证并应用”。之后报价页即时生效。</p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
+          <div>
+            <label class="text-sm font-medium">配置 JSON（可编辑）</label>
+            <textarea id="catalogEditor" class="mt-2 w-full h-96 border rounded-xl p-3 font-mono text-sm"></textarea>
+            <div class="mt-2 flex items-center space-x-2">
+              <button id="btnValidateApply" class="px-3 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">验证并应用</button>
+              <button id="btnFormat" class="px-3 py-2 rounded-lg bg-gray-200 hover:bg-gray-300">格式化</button>
+            </div>
+            <div id="adminMsg" class="mt-2 text-sm"></div>
+          </div>
+
+          <div>
+            <label class="text-sm font-medium">计算测试器（选择系列与开合方式，输入示例尺寸）</label>
+            <div id="testerRoot" class="mt-2 space-y-3 bg-gray-50 border rounded-xl p-3">
+              <!-- tester form renders here -->
+            </div>
+            <div class="mt-3">
+              <button id="btnRunTest" class="px-3 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700">运行测试计算</button>
+            </div>
+            <pre id="testerOutput" class="mt-3 p-3 bg-black text-green-300 rounded-xl text-xs overflow-auto h-56"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SmartScreen Quote - 配置中心</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .card { @apply bg-white rounded-lg shadow-md p-5 mb-4; }
+    .btn-primary { @apply px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition; }
+    .btn-secondary { @apply px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition; }
+    .btn-danger { @apply px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition; }
+    .btn-success { @apply px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition; }
+    .form-group { @apply mb-4; }
+    .form-label { @apply block text-sm font-medium text-gray-700 mb-2; }
+    .form-input { @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent; }
+    .tab { @apply px-4 py-2 rounded-t-lg cursor-pointer transition; }
+    .tab.active { @apply bg-blue-600 text-white; }
+    .tab:not(.active) { @apply bg-gray-200 text-gray-700 hover:bg-gray-300; }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-6 py-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold">SmartScreen Quote - 配置中心</h1>
+          <p class="text-sm opacity-90 mt-1">可视化配置编辑器 · 无需编写 JSON</p>
+        </div>
+        <div class="flex gap-3">
+          <a href="index.html" class="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition">← 返回报价页</a>
+          <button id="btnSave" class="px-4 py-2 bg-green-500 hover:bg-green-600 rounded-lg transition font-medium">💾 保存配置</button>
+          <button id="btnExport" class="px-4 py-2 bg-purple-500 hover:bg-purple-600 rounded-lg transition">📥 导出 JSON</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-6 py-8">
+    
+    <!-- Success/Error Messages -->
+    <div id="messageBox" class="hidden mb-4 p-4 rounded-lg"></div>
+
+    <!-- Series List -->
+    <div class="card">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-semibold">📦 产品系列管理</h2>
+        <button id="btnAddSeries" class="btn-primary">➕ 新增系列</button>
+      </div>
+      
+      <div id="seriesList" class="space-y-3">
+        <!-- Series cards will be rendered here -->
+      </div>
+    </div>
+
+    <!-- Edit Modal (Hidden by default) -->
+    <div id="editModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto m-4">
+        <!-- Modal Content -->
+        <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
+          <h3 class="text-xl font-semibold" id="modalTitle">编辑系列</h3>
+          <button id="btnCloseModal" class="text-gray-500 hover:text-gray-700 text-2xl">✕</button>
+        </div>
+
+        <div class="p-6">
+          <!-- Tabs -->
+          <div class="flex gap-2 mb-6 border-b">
+            <button class="tab active" data-tab="basic">基本信息</button>
+            <button class="tab" data-tab="fields">字段定义</button>
+            <button class="tab" data-tab="derived">派生量</button>
+            <button class="tab" data-tab="materials">基础材料</button>
+            <button class="tab" data-tab="pricing">基础定价</button>
+            <button class="tab" data-tab="modes">开合方式</button>
+          </div>
+
+          <!-- Tab Content: Basic Info -->
+          <div id="tab-basic" class="tab-content">
+            <div class="grid grid-cols-2 gap-4">
+              <div class="form-group">
+                <label class="form-label">系列代码 <span class="text-red-500">*</span></label>
+                <input type="text" id="edit_code" class="form-input" placeholder="例如: S14">
+              </div>
+              <div class="form-group">
+                <label class="form-label">系列名称 <span class="text-red-500">*</span></label>
+                <input type="text" id="edit_name" class="form-input" placeholder="例如: S14 纱窗系列">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">描述</label>
+              <textarea id="edit_description" class="form-input" rows="2" placeholder="系列描述信息"></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">颜色选项（用逗号分隔）</label>
+              <input type="text" id="edit_colorOptions" class="form-input" placeholder="例如: 黑色,白色,灰色">
+              <p class="text-xs text-gray-500 mt-1">输入多个颜色时用英文逗号分隔</p>
+            </div>
+          </div>
+
+          <!-- Tab Content: Fields -->
+          <div id="tab-fields" class="tab-content hidden">
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="font-semibold">字段列表</h4>
+              <button id="btnAddField" class="btn-secondary text-sm">➕ 添加字段</button>
+            </div>
+            <div id="fieldsList" class="space-y-3">
+              <!-- Fields will be rendered here -->
+            </div>
+          </div>
+
+          <!-- Tab Content: Derived -->
+          <div id="tab-derived" class="tab-content hidden">
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="font-semibold">派生量（中间计算值）</h4>
+              <button id="btnAddDerived" class="btn-secondary text-sm">➕ 添加派生量</button>
+            </div>
+            <div id="derivedList" class="space-y-3">
+              <!-- Derived values will be rendered here -->
+            </div>
+            <div class="mt-4 p-3 bg-blue-50 rounded-lg text-sm text-blue-800">
+              💡 提示：派生量用于计算中间值，如 width_m = width / 1000
+            </div>
+          </div>
+
+          <!-- Tab Content: Materials -->
+          <div id="tab-materials" class="tab-content hidden">
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="font-semibold">基础材料清单</h4>
+              <button id="btnAddMaterial" class="btn-secondary text-sm">➕ 添加材料</button>
+            </div>
+            <div id="materialsList" class="space-y-3">
+              <!-- Materials will be rendered here -->
+            </div>
+          </div>
+
+          <!-- Tab Content: Pricing -->
+          <div id="tab-pricing" class="tab-content hidden">
+            <h4 class="font-semibold mb-4">基础定价配置</h4>
+            <div class="grid grid-cols-3 gap-4">
+              <div class="form-group">
+                <label class="form-label">损耗率</label>
+                <input type="number" id="edit_wastageRate" class="form-input" step="0.001" placeholder="0.03">
+                <p class="text-xs text-gray-500 mt-1">例如: 0.03 表示 3%</p>
+              </div>
+              <div class="form-group">
+                <label class="form-label">人工费（元）</label>
+                <input type="number" id="edit_labor" class="form-input" placeholder="18">
+              </div>
+              <div class="form-group">
+                <label class="form-label">包装费（元）</label>
+                <input type="number" id="edit_packaging" class="form-input" placeholder="6">
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab Content: Modes -->
+          <div id="tab-modes" class="tab-content hidden">
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="font-semibold">开合方式列表</h4>
+              <button id="btnAddMode" class="btn-secondary text-sm">➕ 添加开合方式</button>
+            </div>
+            <div id="modesList" class="space-y-4">
+              <!-- Modes will be rendered here -->
+            </div>
+          </div>
+
+          <!-- Footer Buttons -->
+          <div class="mt-6 pt-4 border-t flex items-center justify-between">
+            <button id="btnDeleteSeries" class="btn-danger">🗑️ 删除此系列</button>
+            <div class="flex gap-3">
+              <button id="btnCancelEdit" class="btn-secondary">取消</button>
+              <button id="btnSaveEdit" class="btn-success">✓ 保存修改</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // Global State
+    const state = {
+      catalog: null,
+      currentEditIndex: -1,
+      currentEditSeries: null
+    };
+
+    // Load catalog
+    async function loadCatalog() {
+      try {
+        const response = await fetch('./data/catalog.json');
+        if (!response.ok) throw new Error('加载失败');
+        state.catalog = await response.json();
+        renderSeriesList();
+        showMessage('配置加载成功', 'success');
+      } catch (error) {
+        showMessage('加载配置失败: ' + error.message, 'error');
+      }
+    }
+
+    // Show message
+    function showMessage(msg, type = 'info') {
+      const box = document.getElementById('messageBox');
+      box.className = `mb-4 p-4 rounded-lg ${
+        type === 'success' ? 'bg-green-50 border border-green-200 text-green-800' :
+        type === 'error' ? 'bg-red-50 border border-red-200 text-red-800' :
+        'bg-blue-50 border border-blue-200 text-blue-800'
+      }`;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 5000);
+    }
+
+    // Render series list
+    function renderSeriesList() {
+      const list = document.getElementById('seriesList');
+      list.innerHTML = '';
+      
+      state.catalog.series.forEach((series, index) => {
+        const card = document.createElement('div');
+        card.className = 'border border-gray-200 rounded-lg p-4 hover:shadow-md transition cursor-pointer';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-semibold text-lg">${series.code} - ${series.name}</h3>
+              <p class="text-sm text-gray-600 mt-1">${series.description || '暂无描述'}</p>
+              <div class="mt-2 flex gap-2 text-xs">
+                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">开合方式: ${series.modes?.length || 0}</span>
+                <span class="bg-green-100 text-green-800 px-2 py-1 rounded">材料: ${series.materialsBase?.length || 0}</span>
+                <span class="bg-purple-100 text-purple-800 px-2 py-1 rounded">颜色: ${series.colorOptions?.length || 0}</span>
+              </div>
+            </div>
+            <button class="btn-primary" onclick="editSeries(${index})">✏️ 编辑</button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    // Edit series
+    function editSeries(index) {
+      state.currentEditIndex = index;
+      state.currentEditSeries = JSON.parse(JSON.stringify(state.catalog.series[index]));
+      
+      // Populate basic info
+      document.getElementById('edit_code').value = state.currentEditSeries.code || '';
+      document.getElementById('edit_name').value = state.currentEditSeries.name || '';
+      document.getElementById('edit_description').value = state.currentEditSeries.description || '';
+      document.getElementById('edit_colorOptions').value = state.currentEditSeries.colorOptions?.join(',') || '';
+      
+      // Populate pricing
+      document.getElementById('edit_wastageRate').value = state.currentEditSeries.pricingBase?.wastageRate || 0;
+      document.getElementById('edit_labor').value = state.currentEditSeries.pricingBase?.labor || 0;
+      document.getElementById('edit_packaging').value = state.currentEditSeries.pricingBase?.packaging || 0;
+      
+      // Render other sections
+      renderFieldsList();
+      renderDerivedList();
+      renderMaterialsList();
+      renderModesList();
+      
+      // Show modal
+      document.getElementById('modalTitle').textContent = `编辑系列: ${state.currentEditSeries.name}`;
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    // Add new series
+    function addNewSeries() {
+      const newSeries = {
+        code: 'NEW',
+        name: '新系列',
+        description: '',
+        colorOptions: ['黑色', '白色'],
+        fields: [],
+        derivedBase: {},
+        materialsBase: [],
+        pricingBase: { wastageRate: 0.03, labor: 18, packaging: 6 },
+        modes: []
+      };
+      
+      state.catalog.series.push(newSeries);
+      renderSeriesList();
+      editSeries(state.catalog.series.length - 1);
+    }
+
+    // (继续下一部分...)
+  </script>
+  <script src="./assets/admin-editor.js"></script>
+</body>
+</html>
+
